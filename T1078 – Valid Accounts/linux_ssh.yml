@@ -1,0 +1,30 @@
+title: T1078 - Successful SSH Authentication (Linux)
+id: c3d4e5f6-a7b8-9012-cdef-345678901234
+status: experimental
+description: |
+  Detects successful SSH authentications that may indicate valid account abuse under T1078.
+  Correlate with unusual source IPs, off-hours logons, new geos, MFA anomalies, and sudo activity from the same session.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+author: Threat Detection Project
+date: 2026-12-15
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1078
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+    - 'Accepted password'
+    - 'Accepted publickey'
+    - 'session opened for user'
+  condition: selection
+falsepositives:
+  - Legitimate remote administration and automation
+level: low
+fields:
+  - user
+  - src_ip
+  - hostname
