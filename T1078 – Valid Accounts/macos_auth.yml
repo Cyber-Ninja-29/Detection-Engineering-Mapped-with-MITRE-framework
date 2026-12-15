@@ -1,0 +1,30 @@
+title: T1078 - Authentication Activity (macOS)
+id: e5f6a7b8-c9d0-1234-ef01-567890123456
+status: experimental
+description: |
+  Detects authentication-related activity on macOS (authd / Unified Log / sshd) that may indicate valid account abuse under T1078.
+  Correlate with impossible travel, new devices, off-hours privileged use, and MFA patterns.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+author: Threat Detection Project
+date: 2026-12-15
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1078
+logsource:
+  product: macos
+  service: auth
+detection:
+  selection:
+    - 'Authentication succeeded'
+    - 'sshd'
+    - 'authd'
+  condition: selection
+falsepositives:
+  - Legitimate local and remote authentications
+level: low
+fields:
+  - user
+  - process
+  - hostname
