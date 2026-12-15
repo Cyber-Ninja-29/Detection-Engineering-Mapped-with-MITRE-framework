@@ -1,0 +1,60 @@
+title: Phishing - Browser or Email Client Spawning Interpreters (macOS - Expanded)
+id: e86de8ff-cca5-4ccc-87e1-dcba284dbdbf
+status: experimental
+description: |
+  Detects potential phishing on macOS where browsers or Mail.app spawn shells, Python, curl, wget, or osascript shortly after user interaction.
+  Correlate with email events for T1566 detection.
+references:
+  - https://attack.mitre.org/techniques/T1566/
+author: Threat Detection Project
+date: 2026-12-15
+modified: 2026-12-15
+tags:
+  - attack.initial-access
+  - attack.t1566
+  - attack.execution
+  - attack.t1059
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '/Firefox'
+      - '/Google Chrome'
+      - '/Safari'
+      - '/Brave Browser'
+      - '/Microsoft Edge'
+      - '/Mail'
+      - '/Thunderbird'
+  selection_child:
+    Image|endswith:
+      - '/bash'
+      - '/zsh'
+      - '/sh'
+      - '/python'
+      - '/python3'
+      - '/curl'
+      - '/wget'
+      - '/osascript'
+      - '/perl'
+      - '/ruby'
+  selection_cli_susp:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - 'osascript'
+      - 'do shell script'
+      - 'base64'
+      - 'eval'
+  condition: selection_parent and selection_child and selection_cli_susp
+falsepositives:
+  - Legitimate automation, AppleScript helpers, or browser extensions
+  - User-initiated terminal activity from browser
+level: medium
+fields:
+  - ParentImage
+  - Image
+  - CommandLine
+  - User
+  - ProcessId
