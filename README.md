@@ -40,7 +40,3 @@ More techniques and improvements will be added over time.
 
 Suggestions for additional techniques, improvements to existing rules, or better correlation ideas are welcome.  
 Open an issue or submit a pull request.
-
----
-
-Created as part of a Detection Engineering practice focused on practical, MITRE-mapped detections.
