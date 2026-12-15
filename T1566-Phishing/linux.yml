@@ -1,0 +1,83 @@
+title: Phishing - Browser or Email Client Spawning Interpreters (Linux - Expanded)
+id: 4bf792e8-3311-4010-b491-a000ea7aa0a8
+status: experimental
+description: |
+  Detects potential phishing on Linux where browsers or email clients spawn shells, Python, curl, wget, or other interpreters shortly after user interaction with a phishing email or link.
+  Pair with email gateway events using a short time window (1-5 minutes) for higher fidelity T1566 detection.
+references:
+  - https://attack.mitre.org/techniques/T1566/
+  - https://attack.mitre.org/techniques/T1059/
+author: Threat Detection Project
+date: 2026-12-15
+modified: 2026-12-15
+tags:
+  - attack.initial-access
+  - attack.t1566
+  - attack.t1566.001
+  - attack.t1566.002
+  - attack.execution
+  - attack.t1059
+  - attack.t1059.004
+  - attack.t1059.006
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '/firefox'
+      - '/chrome'
+      - '/chromium'
+      - '/google-chrome'
+      - '/brave'
+      - '/opera'
+      - '/thunderbird'
+      - '/evolution'
+      - '/geary'
+      - '/kmail'
+  selection_child:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+      - '/dash'
+      - '/python'
+      - '/python2'
+      - '/python3'
+      - '/curl'
+      - '/wget'
+      - '/perl'
+      - '/ruby'
+      - '/php'
+      - '/node'
+      - '/nodejs'
+  selection_cli_susp:
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - 'base64'
+      - 'eval'
+      - 'exec'
+      - 'curl'
+      - 'wget'
+      - 'python -c'
+      - 'bash -c'
+  filter_dev:
+    CommandLine|contains:
+      - 'npm'
+      - 'yarn'
+      - 'pip install'
+      - 'virtualenv'
+  condition: selection_parent and selection_child and (selection_cli_susp or not filter_dev)
+falsepositives:
+  - Legitimate browser extensions or download managers
+  - Development workflows where users open terminals from the browser
+  - Email clients launching helpers for attachments
+level: medium
+fields:
+  - ParentImage
+  - Image
+  - CommandLine
+  - User
+  - Hostname
+  - ProcessId
