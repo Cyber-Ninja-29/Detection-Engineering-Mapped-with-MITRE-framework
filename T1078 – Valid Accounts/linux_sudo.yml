@@ -1,0 +1,28 @@
+title: T1078 - Sudo Execution (Linux)
+id: d4e5f6a7-b8c9-0123-def0-456789012345
+status: experimental
+description: |
+  Detects sudo executions that may indicate valid account abuse or privilege escalation.
+  Correlate with unusual source sessions, off-hours activity, and prior authentication events.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+author: Threat Detection Project
+date: 2026-12-15
+tags:
+  - attack.privilege-escalation
+  - attack.t1078
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection:
+    - 'sudo:'
+    - 'COMMAND='
+  condition: selection
+falsepositives:
+  - Legitimate administrative sudo usage
+level: low
+fields:
+  - user
+  - command
+  - hostname
