@@ -46,5 +46,3 @@ Detects authentication-related activity from authd, Unified Log, or sshd. Correl
 - All rules are marked **experimental**. Baseline and filter known jump hosts, service accounts, and automation.
 - Pure single-event rules have lower fidelity; the high-value detections for T1078 are the behavioral correlations listed in the technique description.
 - Convert with [sigma-cli](https://github.com/SigmaHQ/sigma) to your SIEM.
-
-Generated for the Threat Detection project.
