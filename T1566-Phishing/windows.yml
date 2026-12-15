@@ -1,0 +1,115 @@
+title: Phishing - Office, Email, or Browser Spawning Script Hosts (Expanded)
+id: 859c27ca-fec1-4ee9-91bb-8280d4607044
+status: experimental
+description: |
+  Detects potential phishing payload execution (T1566) where Microsoft Office applications, Outlook, OneNote, or web browsers spawn script hosts and common living-off-the-land binaries.
+  Focuses on the execution chain after a user opens a malicious attachment or clicks a link.
+  Correlate with email gateway / sandbox alerts using a short time window (1-5 minutes) on the same user/host.
+references:
+  - https://attack.mitre.org/techniques/T1566/
+  - https://attack.mitre.org/techniques/T1566/001/
+  - https://attack.mitre.org/techniques/T1566/002/
+  - https://attack.mitre.org/techniques/T1204/002/
+author: Threat Detection Project
+date: 2026-12-15
+modified: 2026-12-15
+tags:
+  - attack.initial-access
+  - attack.t1566
+  - attack.t1566.001
+  - attack.t1566.002
+  - attack.execution
+  - attack.t1204
+  - attack.t1204.002
+  - attack.t1059
+  - attack.t1218
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\powerpnt.exe'
+      - '\outlook.exe'
+      - '\onenote.exe'
+      - '\onenotem.exe'
+      - '\msaccess.exe'
+      - '\mspub.exe'
+      - '\visio.exe'
+      - '\winproj.exe'
+      - '\chrome.exe'
+      - '\firefox.exe'
+      - '\msedge.exe'
+      - '\iexplore.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+  selection_child:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\mshta.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\cmd.exe'
+      - '\regsvr32.exe'
+      - '\rundll32.exe'
+      - '\bitsadmin.exe'
+      - '\certutil.exe'
+      - '\msbuild.exe'
+      - '\installutil.exe'
+      - '\regasm.exe'
+      - '\regsvcs.exe'
+  selection_cli_susp:
+    CommandLine|contains:
+      - '-enc'
+      - '-encodedcommand'
+      - '-nop'
+      - '-noni'
+      - '-w hidden'
+      - '-windowstyle hidden'
+      - 'javascript:'
+      - 'vbscript:'
+      - 'http://'
+      - 'https://'
+      - 'bypass'
+      - 'downloadstring'
+      - 'frombase64string'
+      - 'iex'
+      - 'invoke-expression'
+      - 'mshta'
+      - '.hta'
+  filter_office_updates:
+    ParentImage|endswith:
+      - '\winword.exe'
+      - '\excel.exe'
+    CommandLine|contains:
+      - 'OfficeClickToRun'
+      - 'ClickToRun'
+  filter_browser_helpers:
+    ParentImage|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+    Image|endswith:
+      - '\cmd.exe'
+    CommandLine|contains:
+      - 'chrome-extension'
+      - '--type='
+  condition: selection_parent and selection_child and (selection_cli_susp or not filter_office_updates) and not filter_browser_helpers
+falsepositives:
+  - Legitimate macro-enabled documents or enterprise automation launched from Office
+  - Browser extensions or update mechanisms that spawn script hosts
+  - Software deployment tools that use Office or browser as parent
+  - Administrative PowerShell launched from Outlook (rare)
+level: high
+fields:
+  - ParentImage
+  - Image
+  - CommandLine
+  - ParentCommandLine
+  - User
+  - Computer
+  - ProcessId
+  - ParentProcessId
