@@ -34,5 +34,3 @@ Same pattern for Safari, Chrome, Firefox, Mail.app, etc., spawning shells, Pytho
 - All rules are marked **experimental**. Baseline and tune filters for your environment before production use.
 - Convert with [sigma-cli](https://github.com/SigmaHQ/sigma) to your SIEM.
 - These cover the execution chain after user interaction. Pair them with email open/click events for the full correlation described in the original methodology.
-
-Generated for the Threat Detection project.
