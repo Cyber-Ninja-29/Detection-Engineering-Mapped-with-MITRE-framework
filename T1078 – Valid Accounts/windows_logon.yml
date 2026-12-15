@@ -1,0 +1,46 @@
+title: T1078 - Successful Logon of Interest (Windows)
+id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+status: experimental
+description: |
+  Detects successful Windows logons (Event ID 4624) that may indicate valid account abuse under T1078.
+  Focuses on network (type 3) and remote interactive (type 10) logons, especially by privileged accounts.
+  Correlate with impossible travel, new geos/devices, off-hours activity, MFA failures followed by success, and anomalous volume in your SIEM or IdP.
+references:
+  - https://attack.mitre.org/techniques/T1078/
+  - https://attack.mitre.org/techniques/T1078/003/
+author: Threat Detection Project
+date: 2026-12-15
+tags:
+  - attack.defense-evasion
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.initial-access
+  - attack.t1078
+  - attack.t1078.003
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType:
+      - 3
+      - 10
+  filter_computer_accounts:
+    TargetUserName|endswith: '$'
+  filter_system:
+    TargetUserName:
+      - 'SYSTEM'
+      - 'LOCAL SERVICE'
+      - 'NETWORK SERVICE'
+  condition: selection and not filter_computer_accounts and not filter_system
+falsepositives:
+  - Legitimate remote administration and service accounts
+  - Jump hosts and automation
+level: low
+fields:
+  - TargetUserName
+  - IpAddress
+  - WorkstationName
+  - LogonType
+  - SubjectUserName
