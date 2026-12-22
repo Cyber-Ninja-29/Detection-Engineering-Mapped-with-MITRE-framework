@@ -1,0 +1,63 @@
+title: T1133 - Successful Remote Interactive Logon from Non-Private IP (Windows)
+id: 3f8c1a2b-7d4e-4f9a-b6c3-1e5d8a9b0c2d
+status: experimental
+description: |
+  Detects successful Windows logons with LogonType 10 (RemoteInteractive), which is the primary indicator for RDP sessions.
+  Filters out private/RFC1918, loopback, and empty source addresses so the rule focuses on external/public IP sources.
+  This is a high-value building block for T1133 – External Remote Services.
+  Correlate in the SIEM with:
+  - Geo/ASN anomalies or impossible travel
+  - Off-hours activity for the account
+  - Concurrent sessions
+  - Preceding password spray or MFA failures
+  - Unusual client (mstsc) or VPN gateway context
+references:
+  - https://attack.mitre.org/techniques/T1133/
+  - https://attack.mitre.org/techniques/T1021/001/
+author: Threat Detection Project
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1133
+  - attack.t1021.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+  filter_private_ipv4:
+    IpAddress|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+      - '127.0.0.0/8'
+      - '169.254.0.0/16'
+  filter_private_ipv6:
+    IpAddress|cidr:
+      - '::1/128'
+      - 'fc00::/7'
+      - 'fe80::/10'
+  filter_null_empty:
+    IpAddress:
+      - null
+      - '-'
+      - ''
+  filter_computer_accounts:
+    TargetUserName|endswith: '$'
+  condition: selection and not filter_private_ipv4 and not filter_private_ipv6 and not filter_null_empty and not filter_computer_accounts
+falsepositives:
+  - Legitimate remote administration from public IPs or cloud jump hosts
+  - Approved third-party managed service providers
+  - Intentional internet-facing RDP (strongly discouraged)
+level: medium
+fields:
+  - TargetUserName
+  - IpAddress
+  - WorkstationName
+  - LogonType
+  - AuthenticationPackageName
+  - SubjectUserName
+  - Computer
