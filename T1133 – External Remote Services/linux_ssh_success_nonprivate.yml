@@ -1,0 +1,41 @@
+title: T1133 - Successful SSH Authentication from Non-Private Source (Linux)
+id: 5b0e3c4d-9f60-41bc-d8e5-3g7f0c2d1e4f
+status: experimental
+description: |
+  Detects successful SSH authentications (password or public key) recorded in auth/sshd logs.
+  Designed as a building block for T1133 – External Remote Services.
+  Enrich or correlate with source IP reputation, geo anomalies, off-hours activity, non-standard client strings, concurrent sessions, or preceding failed attempts (password spray).
+  Recommended log sources: syslog auth, journald, or auditd (USER_LOGIN / USER_AUTH).
+references:
+  - https://attack.mitre.org/techniques/T1133/
+author: Threat Detection Project
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1133
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection_success:
+    - 'Accepted password'
+    - 'Accepted publickey'
+    - 'session opened for user'
+  filter_private:
+    # Apply in SIEM via CIDR lookup or enrichment; shown here as conceptual filter
+    src_ip|cidr:
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+      - '127.0.0.0/8'
+  condition: selection_success and not filter_private
+falsepositives:
+  - Legitimate remote administration from public IPs
+  - Automation and CI/CD systems with approved source ranges
+level: low
+fields:
+  - user
+  - src_ip
+  - hostname
+  - process
