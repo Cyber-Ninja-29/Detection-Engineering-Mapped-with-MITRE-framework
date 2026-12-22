@@ -1,0 +1,39 @@
+title: T1133 - Remote Desktop Client Execution (mstsc.exe)
+id: 4a9d2b3c-8e5f-40ab-c7d4-2f6e9b1c0d3e
+status: experimental
+description: |
+  Detects execution of the built-in Remote Desktop client (mstsc.exe).
+  Useful as a supporting or client-side signal for T1133 when correlated with successful remote logons or anomalous network activity.
+  Look for unusual parent processes, command-line arguments (/v, .rdp files), or execution outside normal administrative workflows.
+references:
+  - https://attack.mitre.org/techniques/T1133/
+  - https://attack.mitre.org/techniques/T1021/001/
+author: Threat Detection Project
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.lateral-movement
+  - attack.t1133
+  - attack.t1021.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    - Image|endswith: '\mstsc.exe'
+    - OriginalFileName: 'mstsc.exe'
+  filter_wsl:
+    ParentImage|endswith: '\wslhost.exe'
+    CommandLine|contains: 'wslg.rdp'
+  condition: selection and not filter_wsl
+falsepositives:
+  - Legitimate administrative use of Remote Desktop
+  - Scripted or automated RDP connections from approved tools
+level: low
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine
+  - User
+  - Computer
