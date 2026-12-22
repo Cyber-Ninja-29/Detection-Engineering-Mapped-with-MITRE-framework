@@ -17,7 +17,8 @@ The goal is to provide practical, cross-platform Sigma rules with clear explanat
 |-----------|-------------------------------------------|---------------------------------------------|
 | T1566     | Phishing                                  | `T1566-Phishing/`                           |
 | T1190     | Exploit Public-Facing Application         | `T1190 – Exploit Public-Facing Application/` |
-| T1078     | Valid Accounts                            | `T1078 – Valid Accounts/`                   |
+| T1078     | Valid Accounts                            | `T1078 – Valid Accounts/`    
+| T1133     | External Remote Services                  | `T1133 – External Remote Services/`  
 
 Each technique folder contains:
 - One or more Sigma YAML rules (per OS where applicable)
