@@ -77,5 +77,3 @@ All rules are marked **experimental**. Baseline known jump hosts, VPN pools, MSP
 3. Build higher-order correlation rules on top of these building blocks for impossible travel, spray-then-success, off-hours privileged use, and concurrent sessions.
 4. Maintain an allowlist of known jump hosts, VPN concentrators, and approved automation sources.
 5. VPN gateway and cloud IdP logs (Entra, Okta, etc.) are complementary and often higher-signal than host-level events alone.
-
-Generated for the Detection Engineering Mapped with MITRE ATT&CK Framework project.
