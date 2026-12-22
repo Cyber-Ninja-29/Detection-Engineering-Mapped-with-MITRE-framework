@@ -1,0 +1,33 @@
+title: T1133 - SSH or Remote Authentication Activity (macOS)
+id: 6c1f4d5e-a071-42cd-e9f6-4h8g1d3e2f5a
+status: experimental
+description: |
+  Detects SSH daemon or authentication success events on macOS (Unified Log / authd / sshd).
+  Building block for T1133. Correlate with unusual source IPs, non-standard clients, geo/time anomalies, or concurrent sessions.
+references:
+  - https://attack.mitre.org/techniques/T1133/
+author: Threat Detection Project
+date: 2026-12-22
+tags:
+  - attack.initial-access
+  - attack.persistence
+  - attack.t1133
+logsource:
+  product: macos
+  service: auth
+detection:
+  selection:
+    - 'sshd'
+    - 'Accepted password'
+    - 'Accepted publickey'
+    - 'Authentication succeeded'
+  condition: selection
+falsepositives:
+  - Legitimate remote administration
+  - Approved jump hosts or automation
+level: low
+fields:
+  - user
+  - process
+  - hostname
+  - src_ip
