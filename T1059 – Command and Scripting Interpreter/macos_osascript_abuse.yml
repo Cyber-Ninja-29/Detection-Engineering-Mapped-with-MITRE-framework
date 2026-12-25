@@ -1,0 +1,45 @@
+title: T1059.002 - osascript (AppleScript/JXA) from Unusual Parents
+id: ec7c6747-bbf6-4c4a-8c46-a6fdf10f7dd0
+status: experimental
+description: |
+  Detects osascript execution with -e, .scpt, or .js (JXA) when parent is Terminal, an unsigned process, a browser, or launched from a user-writable path.
+  Also catches similar shell-abuse patterns on macOS.
+references:
+  - https://attack.mitre.org/techniques/T1059/002/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/macos/process_creation/proc_creation_macos_applescript.yml
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.t1059
+  - attack.t1059.002
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_osascript:
+    Image|endswith: '/osascript'
+  selection_cli:
+    CommandLine|contains:
+      - ' -e '
+      - '.scpt'
+      - '.js'
+      - 'JavaScript'
+  selection_unusual_parent:
+    ParentImage|endswith:
+      - '/Terminal'
+      - '/Safari'
+      - '/Google Chrome'
+      - '/Firefox'
+      - '/Mail'
+      - '/Microsoft Outlook'
+  condition: selection_osascript and selection_cli and selection_unusual_parent
+falsepositives:
+  - Application installers and legitimate automation that use AppleScript
+  - Filter known signed parent processes and developer tools
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine

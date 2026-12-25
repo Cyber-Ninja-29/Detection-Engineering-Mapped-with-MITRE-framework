@@ -1,0 +1,64 @@
+title: T1059.001 - PowerShell Encoded Commands and Download Cradles
+id: a4e6b5f4-3d83-4d13-9fdd-0340bd9b6378
+status: experimental
+description: |
+  Detects PowerShell or pwsh execution with base64-encoded commands, IEX/DownloadString cradles, or high-entropy patterns.
+  Highest fidelity when parent process is a browser, email client, Office application, or the binary is launched from a user-writable path (TEMP, AppData, Downloads).
+  Common in phishing-delivered payloads and living-off-the-land execution.
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_base64_encoded_cmd.yml
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_creation/proc_creation_win_powershell_download_iex.yml
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.t1059
+  - attack.t1059.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_image:
+    - Image|endswith:
+        - '\powershell.exe'
+        - '\pwsh.exe'
+    - OriginalFileName:
+        - 'PowerShell.EXE'
+        - 'pwsh.dll'
+  selection_encoded:
+    CommandLine|contains:
+      - '-e '
+      - '-en '
+      - '-enc '
+      - '-EncodedCommand'
+  selection_download:
+    CommandLine|contains:
+      - 'DownloadString('
+      - 'DownloadFile('
+      - 'Invoke-WebRequest'
+      - 'iwr '
+      - 'Invoke-RestMethod'
+      - 'irm '
+      - 'IEX '
+      - '| IEX'
+      - '|IEX'
+      - 'Invoke-Expression'
+  selection_high_entropy:
+    CommandLine|contains:
+      - 'JAB'
+      - 'SUVYI'
+      - 'SQBFAFgA'
+      - 'aQBlAHgA'
+      - 'aWV4I'
+  condition: selection_image and (selection_encoded or selection_download or selection_high_entropy)
+falsepositives:
+  - Legitimate administrative scripts and software installers that use encoded PowerShell or download packages
+  - Apply parent-process and path filters for known good automation
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine
+  - User
