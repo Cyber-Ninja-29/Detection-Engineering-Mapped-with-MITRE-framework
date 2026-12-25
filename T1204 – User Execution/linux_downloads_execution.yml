@@ -1,0 +1,56 @@
+title: T1204 - Execution from Downloads or Temp (Linux)
+id: da6de39e-02af-4834-8e2c-bf44bdf7ded4
+status: experimental
+description: |
+  Detects user-initiated execution of binaries or scripts from ~/Downloads, /tmp, or /var/tmp.
+  Strongest when the parent is a browser or email client, or when the process is a shell interpreting a downloaded file (paste-and-run patterns such as curl | bash or python one-liners).
+references:
+  - https://attack.mitre.org/techniques/T1204/002/
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.t1204
+  - attack.t1204.002
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_path:
+    Image|contains:
+      - '/Downloads/'
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/home/'
+    Image|endswith:
+      - '.sh'
+      - '.py'
+      - '.pl'
+      - '.bin'
+  selection_shell_parent:
+    ParentImage|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+      - '/firefox'
+      - '/chrome'
+      - '/chromium'
+      - '/thunderbird'
+  selection_paste_run:
+    CommandLine|contains:
+      - 'curl '
+      - 'wget '
+      - '| bash'
+      - '| sh'
+      - 'python -c '
+      - 'base64 -d'
+  condition: (selection_path and selection_shell_parent) or selection_paste_run
+falsepositives:
+  - Legitimate software installs or developer scripts run from Downloads/tmp
+  - Filter known package managers and CI tools
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

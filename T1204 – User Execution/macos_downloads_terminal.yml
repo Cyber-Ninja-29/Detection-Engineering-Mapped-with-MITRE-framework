@@ -1,0 +1,59 @@
+title: T1204 - Downloads or Terminal Paste-and-Run (macOS)
+id: bd36a09b-b989-4951-8348-bc0bde21b931
+status: experimental
+description: |
+  Detects user-initiated execution from ~/Downloads or /tmp, or paste-and-run patterns in Terminal (curl | bash, python/osascript one-liners).
+  Focuses on Terminal, osascript, or shells launched after a user opens a downloaded file or link.
+references:
+  - https://attack.mitre.org/techniques/T1204/
+  - https://attack.mitre.org/techniques/T1204/004/
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.t1204
+  - attack.t1204.002
+  - attack.t1204.004
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_path:
+    Image|contains:
+      - '/Downloads/'
+      - '/tmp/'
+      - '/var/tmp/'
+  selection_interpreter:
+    Image|endswith:
+      - '/osascript'
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+      - '/python'
+      - '/python3'
+  selection_terminal_parent:
+    ParentImage|endswith:
+      - '/Terminal'
+      - '/iTerm'
+      - '/Safari'
+      - '/Google Chrome'
+      - '/Firefox'
+  selection_paste_run:
+    CommandLine|contains:
+      - 'curl '
+      - 'wget '
+      - '| bash'
+      - '| sh'
+      - 'osascript -e '
+      - 'python -c '
+  condition: (selection_path and selection_interpreter) or (selection_terminal_parent and selection_paste_run)
+falsepositives:
+  - Legitimate developer workflows and software installs from Downloads
+  - Filter known signed applications and developer tools
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine
+  - User
