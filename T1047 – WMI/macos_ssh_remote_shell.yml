@@ -1,0 +1,48 @@
+title: T1047 Equivalent - Unexpected Remote Shell via SSH (macOS)
+id: 5865108f-ee7c-4b28-83ef-fb021fd99d7a
+status: experimental
+description: |
+  Detects unexpected shells or interpreters spawned in the context of SSH sessions on macOS.
+  Hunting signal for unauthorized remote command execution equivalent to remote WMI. Focus on non-standard parents or user-writable path execution.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1059/
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.lateral-movement
+  - attack.t1021.004
+  - attack.t1059
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '/sshd'
+      - '/ssh'
+  selection_shell:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+      - '/osascript'
+      - '/python'
+      - '/python3'
+  selection_unusual:
+    CommandLine|contains:
+      - 'bash -c '
+      - 'sh -c '
+      - 'osascript -e '
+  condition: selection_parent and (selection_shell or selection_unusual)
+falsepositives:
+  - Legitimate remote administration and developer tools
+  - Filter known management hosts and signed applications
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine
+  - User

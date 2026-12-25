@@ -1,0 +1,44 @@
+title: T1047 Equivalent - Unexpected Remote Shell via SSH (Linux)
+id: ca44935e-66c4-4d1d-b5d0-574870a89acd
+status: experimental
+description: |
+  Detects unexpected shells (bash, sh, etc.) spawned by sshd or remote command execution patterns that may indicate unauthorized remote shell activity.
+  Equivalent hunting signal to remote WMI on Windows. Focus on non-interactive or unusual parent-child relationships from SSH sessions.
+references:
+  - https://attack.mitre.org/techniques/T1021/004/
+  - https://attack.mitre.org/techniques/T1059/004/
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.lateral-movement
+  - attack.t1021.004
+  - attack.t1059.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_parent:
+    ParentImage|endswith: '/sshd'
+  selection_shell:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+      - '/dash'
+  selection_unusual:
+    CommandLine|contains:
+      - 'bash -c '
+      - 'sh -c '
+      - '/dev/tcp/'
+      - 'python -c '
+  condition: selection_parent and (selection_shell or selection_unusual)
+falsepositives:
+  - Legitimate remote administration and orchestration tools (Ansible, Puppet, etc.)
+  - Filter known management hosts and jump servers
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
