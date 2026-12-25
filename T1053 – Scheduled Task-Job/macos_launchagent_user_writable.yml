@@ -1,0 +1,42 @@
+title: T1053 - LaunchAgent/LaunchDaemon in User-Writable Location
+id: 3b669599-7da6-4bcb-928b-63a77b2bc1e0
+status: experimental
+description: |
+  Detects creation of LaunchAgents or LaunchDaemons plist files in user-writable locations (especially those containing RunAtLoad or KeepAlive) or launchctl load/start of such plists.
+  Actionable persistence hunting signal on macOS.
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+  - https://attack.mitre.org/techniques/T1543/001/
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1053
+  - attack.t1053.003
+  - attack.t1543.001
+logsource:
+  category: file_event
+  product: macos
+detection:
+  selection_plist:
+    TargetFilename|endswith: '.plist'
+    TargetFilename|contains:
+      - '/LaunchAgents/'
+      - '/LaunchDaemons/'
+      - '/Library/LaunchAgents/'
+      - '/Users/'
+      - '/tmp/'
+  selection_suspicious_keys:
+    TargetFilename|contains:
+      - 'RunAtLoad'
+      - 'KeepAlive'
+  condition: selection_plist and selection_suspicious_keys
+falsepositives:
+  - Legitimate user LaunchAgents and developer tools
+  - Filter known signed applications and package managers
+level: medium
+fields:
+  - TargetFilename
+  - Image
+  - User

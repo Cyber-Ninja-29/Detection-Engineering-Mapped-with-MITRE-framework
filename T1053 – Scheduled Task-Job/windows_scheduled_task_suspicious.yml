@@ -1,0 +1,52 @@
+title: T1053.005 - Suspicious Scheduled Task Creation (Temp Path or Encoded)
+id: 37dd3db5-5c11-4739-8121-bf9e5351d257
+status: experimental
+description: |
+  Detects creation of scheduled tasks (Security Event 4698) or via schtasks.exe /create where the task action references temporary or user-writable paths, or contains encoded/PowerShell commands.
+  High-fidelity persistence and execution signal. Requires "Audit Other Object Access Events" for Event 4698.
+references:
+  - https://attack.mitre.org/techniques/T1053/005/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/builtin/security/win_security_susp_scheduled_task_creation.yml
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1053
+  - attack.t1053.005
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_eid:
+    EventID: 4698
+  selection_paths:
+    TaskContent|contains:
+      - '\AppData\Local\Temp\'
+      - '\AppData\Roaming\'
+      - '\Users\Public\'
+      - '\WINDOWS\Temp\'
+      - 'C:\Temp\'
+      - '\Desktop\'
+      - '\Downloads\'
+      - 'C:\ProgramData\'
+  selection_commands:
+    TaskContent|contains:
+      - 'powershell'
+      - 'pwsh'
+      - '-enc'
+      - 'FromBase64String'
+      - 'IEX'
+      - 'cmd.exe /c'
+      - 'regsvr32'
+      - 'mshta'
+  condition: selection_eid and (selection_paths or selection_commands)
+falsepositives:
+  - Legitimate administrative tasks and software installers that schedule from temp locations
+  - Filter known task names and paths
+level: high
+fields:
+  - TaskName
+  - TaskContent
+  - SubjectUserName

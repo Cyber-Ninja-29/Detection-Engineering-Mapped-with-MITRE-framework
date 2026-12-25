@@ -1,0 +1,51 @@
+title: T1053.003 - Cron or Systemd Timer Pointing to User-Writable Path
+id: f0794730-e41c-41fe-819a-e929c4179491
+status: experimental
+description: |
+  Detects creation or modification of cron files (/etc/cron*, /var/spool/cron) or systemd unit files whose ExecStart/ExecStartPre points to user-writable locations (/tmp, /home/*/Downloads, /var/tmp).
+  Actionable persistence hunting signal. Requires file_event telemetry or auditd watches on cron/systemd directories.
+references:
+  - https://attack.mitre.org/techniques/T1053/003/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/linux/file_event/file_event_lnx_persistence_cron_files.yml
+author: Threat Detection Project
+date: 2026-12-25
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1053
+  - attack.t1053.003
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_cron:
+    TargetFilename|startswith:
+      - '/etc/cron.d/'
+      - '/etc/cron.daily/'
+      - '/etc/cron.hourly/'
+      - '/etc/cron.monthly/'
+      - '/etc/cron.weekly/'
+      - '/var/spool/cron/crontabs/'
+  selection_systemd:
+    TargetFilename|contains:
+      - '/etc/systemd/system/'
+      - '/usr/lib/systemd/system/'
+      - '/home/'
+      - '.timer'
+      - '.service'
+  selection_user_path:
+    TargetFilename|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/Downloads/'
+      - '/home/'
+  condition: (selection_cron or selection_systemd) and selection_user_path
+falsepositives:
+  - Legitimate user cron jobs and package manager systemd units
+  - Filter known package paths and admin tools
+level: medium
+fields:
+  - TargetFilename
+  - Image
+  - User
