@@ -1,0 +1,50 @@
+title: T1003.001 - LSASS Process Access or Memory Dump
+id: 782a37e8-8146-4b2b-b4d8-a3ad79cbeb6a
+status: experimental
+description: |
+  Detects process access to lsass.exe with high GrantedAccess values (Sysmon Event 10) or known dump techniques such as procdump and comsvcs.dll MiniDump via rundll32.
+  High-fidelity credential dumping signal. Focus on non-system sources, especially from user-writable paths or unexpected parents.
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_memdump.yml
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/process_access/proc_access_win_lsass_dump_comsvcs_dll.yml
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.credential-access
+  - attack.t1003
+  - attack.t1003.001
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection_lsass:
+    TargetImage|endswith: '\lsass.exe'
+  selection_high_access:
+    GrantedAccess|contains:
+      - '0x1fffff'
+      - '0x1438'
+      - '0x1410'
+      - '0x1010'
+      - '0x1038'
+  selection_dump_tools:
+    SourceImage|endswith:
+      - '\procdump.exe'
+      - '\procdump64.exe'
+      - '\rundll32.exe'
+    CallTrace|contains: 'comsvcs.dll'
+  filter_system:
+    SourceUser|contains:
+      - 'AUTHORI'
+      - 'AUTORI'
+  condition: selection_lsass and (selection_high_access or selection_dump_tools) and not filter_system
+falsepositives:
+  - Legitimate AV/EDR and system tools
+  - Filter known good source images and users
+level: high
+fields:
+  - SourceImage
+  - TargetImage
+  - GrantedAccess
+  - CallTrace
+  - SourceUser

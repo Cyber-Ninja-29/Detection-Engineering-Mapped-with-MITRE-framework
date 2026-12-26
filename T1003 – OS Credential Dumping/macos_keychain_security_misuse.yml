@@ -1,0 +1,51 @@
+title: T1003 / T1555.001 - Keychain or Browser Credential Access (macOS)
+id: 9efd40cb-1d4f-4195-9aee-4bcb4dc5e800
+status: experimental
+description: |
+  Detects misuse of the security utility (dump-keychain, find-generic-password with -w/-g on sensitive services) or non-Apple processes opening login.keychain / browser credential stores.
+  Actionable hunting signal. Focus on unexpected parents or user-writable execution paths.
+references:
+  - https://attack.mitre.org/techniques/T1003/
+  - https://attack.mitre.org/techniques/T1555/001/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/macos/process_creation/proc_creation_macos_creds_from_keychain.yml
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.credential-access
+  - attack.t1003
+  - attack.t1555.001
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_security:
+    Image|endswith: '/security'
+  selection_dump:
+    CommandLine|contains:
+      - 'dump-keychain'
+      - 'find-generic-password'
+      - 'find-internet-password'
+      - 'login.keychain'
+  selection_sensitive:
+    CommandLine|contains:
+      - ' -w'
+      - ' -g'
+      - 'Safe Storage'
+      - 'Chrome'
+      - 'Firefox'
+      - 'Safari'
+  selection_user_path:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  condition: selection_security and selection_dump and (selection_sensitive or selection_user_path)
+falsepositives:
+  - Legitimate credential management tools and admin scripts
+  - Filter known signed applications
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

@@ -1,0 +1,50 @@
+title: T1003 - Credential File or Process Memory Access (Linux)
+id: 16a1efdc-1547-4c48-87e7-9676870bed6b
+status: experimental
+description: |
+  Detects access to /etc/shadow, /proc/*/mem or environ of sensitive processes, or tools associated with credential dumping from unexpected contexts.
+  Actionable hunting signal focused on credential file and process memory reads (true memory dumping is less common than on Windows).
+references:
+  - https://attack.mitre.org/techniques/T1003/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/linux/process_creation/proc_creation_lnx_cp_passwd_or_shadow_tmp.yml
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.credential-access
+  - attack.t1003
+  - attack.t1003.008
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_shadow:
+    CommandLine|contains:
+      - '/etc/shadow'
+      - '/etc/passwd'
+  selection_proc_mem:
+    CommandLine|contains:
+      - '/proc/'
+      - '/mem'
+      - '/environ'
+  selection_tools:
+    Image|endswith:
+      - '/cat'
+      - '/cp'
+      - '/grep'
+      - '/strings'
+      - '/python'
+      - '/perl'
+  selection_user_path:
+    CommandLine|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/home/'
+  condition: (selection_shadow or selection_proc_mem) and selection_tools and selection_user_path
+falsepositives:
+  - Legitimate admin scripts and package managers
+  - Filter known good processes and paths
+level: high
+fields:
+  - Image
+  - CommandLine
+  - User
