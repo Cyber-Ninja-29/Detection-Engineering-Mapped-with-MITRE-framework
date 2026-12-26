@@ -1,0 +1,56 @@
+title: T1486/T1490 - Data Encrypted for Impact + Inhibit System Recovery - macOS
+id: 6fbc787b-16d6-4268-b73f-1fcfcf930c69
+status: experimental
+description: |
+  Detects interference with Time Machine or backup deletion, ransom note creation,
+  especially from user-writable paths or browser/Mail parents.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://attack.mitre.org/techniques/T1490/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.impact
+  - attack.t1486
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_inhibit:
+    Image|endswith:
+      - '/tmutil'
+      - '/rm'
+    CommandLine|contains:
+      - 'disable'
+      - 'delete'
+      - 'Backups.backupdb'
+      - 'Time Machine'
+  selection_ransom_note:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/echo'
+    CommandLine|contains:
+      - 'README'
+      - 'DECRYPT'
+      - 'HOW_TO'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+      - 'Safari'
+      - 'Chrome'
+      - 'Firefox'
+      - 'Mail'
+  condition: (selection_inhibit or selection_ransom_note) and selection_suspicious_parent
+falsepositives:
+  - Legitimate Time Machine administration
+  - Filter known backup tools
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

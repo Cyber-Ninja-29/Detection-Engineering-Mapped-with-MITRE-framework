@@ -1,0 +1,61 @@
+title: T1486/T1490 - Data Encrypted for Impact + Inhibit System Recovery - Windows
+id: 9b7d0f73-2ce2-4323-8d92-d0afb1100bfd
+status: experimental
+description: |
+  Detects inhibition of system recovery (vssadmin delete shadows, wmic shadowcopy, wbadmin delete catalog,
+  bcdedit) and ransom note creation indicators, especially from browsers, email clients, or user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://attack.mitre.org/techniques/T1490/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.impact
+  - attack.t1486
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_inhibit:
+    Image|endswith:
+      - '\vssadmin.exe'
+      - '\wmic.exe'
+      - '\wbadmin.exe'
+      - '\bcdedit.exe'
+    CommandLine|contains:
+      - 'delete shadows'
+      - 'shadowcopy delete'
+      - 'delete catalog'
+      - 'recoveryenabled no'
+      - 'bootstatuspolicy ignoreallfailures'
+  selection_ransom_note:
+    Image|endswith:
+      - '\cmd.exe'
+      - '\powershell.exe'
+    CommandLine|contains:
+      - 'README'
+      - 'DECRYPT'
+      - 'HOW_TO_RESTORE'
+      - '.txt'
+  selection_suspicious_parent:
+    ParentImage|endswith:
+      - '\chrome.exe'
+      - '\firefox.exe'
+      - '\msedge.exe'
+      - '\outlook.exe'
+      - '\winword.exe'
+    ParentImage|contains:
+      - '\Temp\'
+      - '\Downloads\'
+      - '\AppData\Local\Temp\'
+  condition: (selection_inhibit or selection_ransom_note) and selection_suspicious_parent
+falsepositives:
+  - Legitimate backup administration
+  - Filter known management systems
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

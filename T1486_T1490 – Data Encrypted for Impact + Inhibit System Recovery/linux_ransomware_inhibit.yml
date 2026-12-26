@@ -1,0 +1,61 @@
+title: T1486/T1490 - Data Encrypted for Impact + Inhibit System Recovery - Linux
+id: 57080340-2e72-426f-badd-83a88a5b73d6
+status: experimental
+description: |
+  Detects deletion of snapshots, backup directories, or use of filesystem encryption tools,
+  and ransom note creation, especially from unusual parents or user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1486/
+  - https://attack.mitre.org/techniques/T1490/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.impact
+  - attack.t1486
+  - attack.t1490
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_inhibit:
+    Image|endswith:
+      - '/rm'
+      - '/shred'
+    CommandLine|contains:
+      - '/var/lib/lvm/'
+      - '/backup'
+      - 'snapshot'
+      - '.snapshot'
+  selection_encrypt:
+    Image|endswith:
+      - '/cryptsetup'
+      - '/openssl'
+    CommandLine|contains:
+      - 'luksFormat'
+      - 'enc'
+  selection_ransom_note:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/echo'
+    CommandLine|contains:
+      - 'README'
+      - 'DECRYPT'
+      - 'HOW_TO'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/home/'
+      - '/Downloads/'
+      - 'chrome'
+      - 'firefox'
+  condition: (selection_inhibit or selection_encrypt or selection_ransom_note) and selection_suspicious_parent
+falsepositives:
+  - Legitimate system administration or backup scripts
+  - Filter known management tools
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
