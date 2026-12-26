@@ -1,0 +1,43 @@
+title: T1110 - Failed Authentication via authd - macOS
+id: d39fd5d7-4519-4c71-960e-0c3d07e8094d
+status: experimental
+description: |
+  Detects failed authentication attempts on macOS via authd or related security/login processes.
+  Actionable base rule for high-volume failures or password spray. May require unified logs or process_creation telemetry.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_auth:
+    Image|endswith:
+      - '/authd'
+      - '/security'
+      - '/login'
+  selection_failed:
+    CommandLine|contains:
+      - 'failed'
+      - 'failure'
+      - 'denied'
+      - 'invalid'
+  selection_user_path:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  condition: selection_auth and selection_failed and selection_user_path
+falsepositives:
+  - Legitimate applications and admin tools
+  - Filter known signed processes
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

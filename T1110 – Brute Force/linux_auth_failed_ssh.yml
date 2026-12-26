@@ -1,0 +1,36 @@
+title: T1110 - Failed SSH / Auth Authentication - Linux
+id: f0bffc76-2d66-4b7a-b8ff-b748fca9526c
+status: experimental
+description: |
+  Detects authentication failures in Linux auth or sshd logs (Failed password, Invalid user, authentication failure).
+  Actionable base rule for high-volume failed logons or password spray patterns. Requires auth/sshd logging.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.credential-access
+  - attack.t1110
+logsource:
+  product: linux
+  service: auth
+detection:
+  selection_failed:
+    keywords:
+      - 'Failed password'
+      - 'Invalid user'
+      - 'authentication failure'
+      - 'Failed publickey'
+  filter_local:
+    keywords:
+      - '127.0.0.1'
+      - '::1'
+  condition: selection_failed and not filter_local
+falsepositives:
+  - Misconfigured scripts, scanners, or legitimate users mistyping passwords
+  - Filter known good sources
+level: medium
+fields:
+  - User
+  - SourceIP
+  - Message
