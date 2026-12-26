@@ -1,0 +1,62 @@
+title: T1055 - Process Injection via /proc/mem or ptrace - Linux
+id: cd458ce2-8e6d-4316-a7ec-9c32590da7c8
+status: experimental
+description: |
+  Detects Linux process injection via writes to /proc/*/mem (e.g., dd of=/proc/PID/mem) or suspicious ptrace usage
+  from interpreters or processes launched from user-writable paths / unexpected parents.
+  Requires auditd file_event or process_creation telemetry.
+references:
+  - https://attack.mitre.org/techniques/T1055/
+  - https://attack.mitre.org/techniques/T1055/008/
+  - https://attack.mitre.org/techniques/T1055/009/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1055
+  - attack.t1055.008
+  - attack.t1055.009
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_dd:
+    Image|endswith: '/dd'
+    CommandLine|contains|all:
+      - 'of='
+      - '/proc/'
+      - '/mem'
+  selection_ptrace:
+    Image|endswith:
+      - '/gdb'
+      - '/strace'
+    CommandLine|contains:
+      - 'attach'
+      - 'ptrace'
+  selection_unusual_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/home/'
+      - '/Downloads/'
+    ParentImage|endswith:
+      - '/bash'
+      - '/sh'
+      - '/python'
+      - '/perl'
+  filter_legit:
+    Image|endswith:
+      - '/gdb'
+      - '/strace'
+    ParentImage|contains: '/usr/bin/'
+  condition: (selection_dd or selection_ptrace) and selection_unusual_parent and not filter_legit
+falsepositives:
+  - Legitimate debugging or admin activity
+  - Filter known developer tools
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

@@ -1,0 +1,69 @@
+title: T1055 - Process Injection via Sysmon 8/10 - Windows
+id: 9343b699-7da1-4953-889e-40151178147c
+status: experimental
+description: |
+  Detects process injection indicators via Sysmon Event 8 (CreateRemoteThread) and Event 10 (ProcessAccess)
+  with high access rights targeting browsers, lsass.exe, or system processes from unusual sources
+  (browsers, Office, email clients, or user-writable paths).
+references:
+  - https://attack.mitre.org/techniques/T1055/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1055
+  - attack.t1055.001
+  - attack.t1055.002
+logsource:
+  category: process_access
+  product: windows
+detection:
+  selection_access:
+    EventID: 10
+    GrantedAccess:
+      - '0x1fffff'   # PROCESS_ALL_ACCESS
+      - '0x1f3fff'
+      - '0x143a'     # Common injection mask
+      - '0x1410'
+  selection_thread:
+    EventID: 8
+  selection_target:
+    TargetImage|endswith:
+      - '\lsass.exe'
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\outlook.exe'
+      - '\svchost.exe'
+      - '\explorer.exe'
+  selection_source_unusual:
+    SourceImage|contains:
+      - '\Temp\'
+      - '\AppData\Local\Temp\'
+      - '\Downloads\'
+    SourceImage|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+      - '\rundll32.exe'
+  filter_legit:
+    SourceImage|endswith:
+      - '\MsMpEng.exe'
+      - '\csrss.exe'
+      - '\lsass.exe'
+      - '\services.exe'
+      - '\wininit.exe'
+  condition: (selection_access or selection_thread) and selection_target and selection_source_unusual and not filter_legit
+falsepositives:
+  - Legitimate security tools, debuggers, or admin utilities
+  - Filter known EDR/AV processes
+level: high
+fields:
+  - SourceImage
+  - TargetImage
+  - GrantedAccess
+  - CallTrace

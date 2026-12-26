@@ -1,0 +1,57 @@
+title: T1055 - Process Injection Indicators - macOS
+id: b2d131ff-4b90-4f03-a682-6cb6df38d25e
+status: experimental
+description: |
+  Detects process injection indicators on macOS via process_creation involving potential injection tools
+  or activity from user-writable paths targeting browsers/system processes.
+  Strongest with ESF telemetry (ptrace, remote_thread_create); this rule provides a process_creation baseline.
+references:
+  - https://attack.mitre.org/techniques/T1055/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.privilege-escalation
+  - attack.t1055
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_tools:
+    Image|endswith:
+      - '/lldb'
+      - '/gdb'
+      - '/dtrace'
+    CommandLine|contains:
+      - 'attach'
+      - 'inject'
+      - 'task_for_pid'
+  selection_user_path:
+    Image|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  selection_target_context:
+    CommandLine|contains:
+      - 'Safari'
+      - 'Chrome'
+      - 'firefox'
+      - 'launchd'
+  filter_legit:
+    Image|endswith:
+      - '/lldb'
+      - '/Xcode'
+  condition: (selection_tools or selection_user_path) and selection_target_context and not filter_legit
+falsepositives:
+  - Legitimate development/debugging with lldb/Xcode
+  - Filter signed Apple/developer tools
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
