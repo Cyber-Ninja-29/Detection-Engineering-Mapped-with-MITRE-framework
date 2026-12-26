@@ -1,0 +1,49 @@
+title: T1087/T1082 - Account and System Information Discovery - macOS
+id: aee7e640-88a5-4150-97a3-f5908a0b2c79
+status: experimental
+description: |
+  Detects macOS account and system discovery commands (id, dscl, system_profiler, whoami)
+  launched from browsers, email clients, or user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1087/
+  - https://attack.mitre.org/techniques/T1082/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.discovery
+  - attack.t1087
+  - attack.t1082
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_cmd:
+    Image|endswith:
+      - '/id'
+      - '/dscl'
+      - '/system_profiler'
+      - '/whoami'
+    CommandLine|contains:
+      - 'list'
+      - 'read'
+      - 'SPHardwareDataType'
+      - 'SPSoftwareDataType'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+      - 'Safari'
+      - 'Chrome'
+      - 'Firefox'
+      - 'Mail'
+  condition: selection_cmd and selection_suspicious_parent
+falsepositives:
+  - Legitimate discovery from admin tools or inventory scripts
+  - Filter known management systems
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

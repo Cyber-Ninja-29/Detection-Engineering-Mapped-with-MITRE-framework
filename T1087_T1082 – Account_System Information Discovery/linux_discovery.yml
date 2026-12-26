@@ -1,0 +1,50 @@
+title: T1087/T1082 - Account and System Information Discovery - Linux
+id: b397749e-2242-45ab-86fe-5af2bd3fe2d3
+status: experimental
+description: |
+  Detects Linux account and system discovery commands (id, cat /etc/passwd, uname -a, hostname)
+  launched from browsers, email clients, or user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1087/
+  - https://attack.mitre.org/techniques/T1082/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.discovery
+  - attack.t1087
+  - attack.t1082
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_cmd:
+    Image|endswith:
+      - '/id'
+      - '/cat'
+      - '/uname'
+      - '/hostname'
+      - '/whoami'
+    CommandLine|contains:
+      - '/etc/passwd'
+      - '/etc/group'
+      - '-a'
+      - 'id'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/home/'
+      - '/Downloads/'
+      - 'chrome'
+      - 'firefox'
+      - 'thunderbird'
+  condition: selection_cmd and selection_suspicious_parent
+falsepositives:
+  - Legitimate discovery from admin tools or scripts
+  - Filter known inventory systems
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

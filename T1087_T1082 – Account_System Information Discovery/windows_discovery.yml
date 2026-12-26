@@ -1,0 +1,60 @@
+title: T1087/T1082 - Account and System Information Discovery - Windows
+id: 400ed06e-95a2-4546-b893-4e966807c389
+status: experimental
+description: |
+  Detects Windows account and system discovery commands (net user, whoami /all, systeminfo,
+  PowerShell Get-AD*) launched from browsers, email clients, or user-writable paths.
+  Focuses on non-admin or post-compromise contexts.
+references:
+  - https://attack.mitre.org/techniques/T1087/
+  - https://attack.mitre.org/techniques/T1082/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.discovery
+  - attack.t1087
+  - attack.t1082
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_cmd:
+    Image|endswith:
+      - '\net.exe'
+      - '\net1.exe'
+      - '\whoami.exe'
+      - '\systeminfo.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains:
+      - 'user'
+      - '/all'
+      - 'systeminfo'
+      - 'Get-ADUser'
+      - 'Get-ADComputer'
+      - 'Get-ADGroup'
+  selection_suspicious_parent:
+    ParentImage|endswith:
+      - '\chrome.exe'
+      - '\firefox.exe'
+      - '\msedge.exe'
+      - '\outlook.exe'
+      - '\winword.exe'
+      - '\excel.exe'
+      - '\explorer.exe'
+    ParentImage|contains:
+      - '\Temp\'
+      - '\Downloads\'
+      - '\AppData\Local\Temp\'
+  filter_admin:
+    User|contains: 'admin'
+  condition: selection_cmd and selection_suspicious_parent and not filter_admin
+falsepositives:
+  - Legitimate discovery from admin tools or inventory scripts
+  - Filter known management systems
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
