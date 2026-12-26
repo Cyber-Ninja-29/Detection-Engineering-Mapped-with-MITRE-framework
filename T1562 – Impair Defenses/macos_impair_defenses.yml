@@ -1,0 +1,58 @@
+title: T1562 - Impair Defenses (Unload Extension / TCC / Agent) - macOS
+id: f091b53c-d5be-40c4-972c-83ca0b836523
+status: experimental
+description: |
+  Detects defense impairment on macOS: unloading system extensions or security agents via launchctl,
+  TCC modification indicators, and related activity from user-writable paths or unusual parents.
+references:
+  - https://attack.mitre.org/techniques/T1562/
+  - https://attack.mitre.org/techniques/T1562/001/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.t1562
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_launchctl:
+    Image|endswith: '/launchctl'
+    CommandLine|contains:
+      - 'unload'
+      - 'bootout'
+      - 'disable'
+    CommandLine|contains:
+      - 'crowdstrike'
+      - 'sentinel'
+      - 'carbonblack'
+      - 'santa'
+      - 'littlesnitch'
+      - 'blockblock'
+  selection_tcc:
+    Image|endswith:
+      - '/tccutil'
+      - '/sqlite3'
+    CommandLine|contains:
+      - 'TCC.db'
+      - 'tcc'
+  selection_user_path:
+    Image|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  condition: (selection_launchctl or selection_tcc) and selection_user_path
+falsepositives:
+  - Legitimate administrative changes or software updates
+  - Filter signed management tools
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

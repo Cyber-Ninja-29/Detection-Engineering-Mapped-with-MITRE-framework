@@ -1,0 +1,60 @@
+title: T1562 - Impair Defenses (Kill Security / Auditctl / Unload Module) - Linux
+id: 1ff15cab-135f-4ca1-bc0e-886136408ef1
+status: experimental
+description: |
+  Detects defense impairment on Linux: killing of security processes, clearing audit rules (auditctl -D),
+  and unloading kernel modules from unexpected parents or user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1562/
+  - https://attack.mitre.org/techniques/T1562/001/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.t1562
+  - attack.t1562.001
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_kill:
+    Image|endswith:
+      - '/kill'
+      - '/killall'
+      - '/pkill'
+    CommandLine|contains:
+      - 'falcon'
+      - 'sentinel'
+      - 'crowdstrike'
+      - 'osquery'
+      - 'auditd'
+      - 'syslog'
+  selection_audit:
+    Image|endswith: '/auditctl'
+    CommandLine|contains: '-D'
+  selection_module:
+    Image|endswith:
+      - '/rmmod'
+      - '/modprobe'
+    CommandLine|contains: '-r'
+  selection_unusual_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/home/'
+      - '/Downloads/'
+    ParentImage|endswith:
+      - '/bash'
+      - '/sh'
+      - '/python'
+      - '/perl'
+  condition: (selection_kill or selection_audit or selection_module) and selection_unusual_parent
+falsepositives:
+  - Legitimate admin troubleshooting or maintenance
+  - Filter known management hosts
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

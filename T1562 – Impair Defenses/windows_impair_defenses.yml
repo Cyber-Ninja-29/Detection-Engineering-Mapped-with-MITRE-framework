@@ -1,0 +1,68 @@
+title: T1562 - Impair Defenses (Log Clear / Service Stop / Disable Tools) - Windows
+id: 7f9d0685-0315-4a0b-b1c5-7e9e56af23ff
+status: experimental
+description: |
+  Detects defense impairment on Windows: Event 1102 (Security log cleared), service stops of AV/EDR,
+  and process creation related to disabling security tools from unusual parents (browsers, Office, email clients, Temp paths).
+references:
+  - https://attack.mitre.org/techniques/T1562/
+  - https://attack.mitre.org/techniques/T1562/001/
+  - https://attack.mitre.org/techniques/T1562/002/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.defense-evasion
+  - attack.t1562
+  - attack.t1562.001
+  - attack.t1562.002
+logsource:
+  product: windows
+detection:
+  selection_log_clear:
+    EventID: 1102
+  selection_service_stop:
+    EventID: 7036
+    ServiceName|contains:
+      - 'WinDefend'
+      - 'Sense'
+      - 'MsMpEng'
+      - 'CarbonBlack'
+      - 'CrowdStrike'
+      - 'Sentinel'
+  selection_process:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+    CommandLine|contains:
+      - 'Set-MpPreference'
+      - 'Add-MpPreference'
+      - 'Disable'
+      - 'Stop-Service'
+      - 'sc stop'
+      - 'wevtutil cl'
+  selection_unusual_parent:
+    ParentImage|contains:
+      - '\Temp\'
+      - '\AppData\Local\Temp\'
+      - '\Downloads\'
+    ParentImage|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\outlook.exe'
+      - '\excel.exe'
+      - '\winword.exe'
+  condition: (selection_log_clear or selection_service_stop or (selection_process and selection_unusual_parent))
+falsepositives:
+  - Legitimate administrative log clearing or maintenance
+  - Filter known management tools
+level: high
+fields:
+  - EventID
+  - SubjectUserName
+  - Image
+  - CommandLine
+  - ParentImage
+  - ServiceName
