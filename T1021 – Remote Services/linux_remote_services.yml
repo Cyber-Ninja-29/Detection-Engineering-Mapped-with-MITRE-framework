@@ -1,0 +1,47 @@
+title: T1021 - Remote Services (SSH Lateral Movement) - Linux
+id: b5373a10-1d18-4f77-a0d8-04f072e72a6b
+status: experimental
+description: |
+  Detects SSH lateral movement indicators including unusual remote shell sessions,
+  ProxyJump usage, or shells launched from unexpected parents/user-writable paths.
+references:
+  - https://attack.mitre.org/techniques/T1021/
+  - https://attack.mitre.org/techniques/T1021/004/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.lateral-movement
+  - attack.t1021
+  - attack.t1021.004
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_ssh:
+    Image|endswith: '/ssh'
+    CommandLine|contains:
+      - '-J'
+      - 'ProxyJump'
+      - 'ProxyCommand'
+  selection_shell:
+    Image|endswith:
+      - '/bash'
+      - '/sh'
+      - '/zsh'
+    ParentImage|endswith: '/sshd'
+  selection_unusual_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/home/'
+      - '/Downloads/'
+  condition: (selection_ssh or (selection_shell and selection_unusual_parent))
+falsepositives:
+  - Legitimate admin use of SSH jump hosts
+  - Filter known management systems
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

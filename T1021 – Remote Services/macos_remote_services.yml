@@ -1,0 +1,49 @@
+title: T1021 - Remote Services (SSH Remote Shell) - macOS
+id: e77ad9c5-ced2-4bd0-a054-9490aa64aca8
+status: experimental
+description: |
+  Detects SSH-related remote shell sessions or unusual remote activity on macOS
+  from user-writable paths or unexpected parents.
+references:
+  - https://attack.mitre.org/techniques/T1021/
+  - https://attack.mitre.org/techniques/T1021/004/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.lateral-movement
+  - attack.t1021
+  - attack.t1021.004
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_ssh:
+    Image|endswith: '/ssh'
+    CommandLine|contains:
+      - '-J'
+      - 'ProxyJump'
+  selection_shell:
+    Image|endswith:
+      - '/bash'
+      - '/zsh'
+      - '/sh'
+    ParentImage|endswith: '/sshd'
+  selection_user_path:
+    Image|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  condition: (selection_ssh or selection_shell) and selection_user_path
+falsepositives:
+  - Legitimate administrative SSH usage
+  - Filter known management tools
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

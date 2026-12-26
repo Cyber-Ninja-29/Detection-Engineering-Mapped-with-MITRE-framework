@@ -1,0 +1,53 @@
+title: T1021 - Remote Services (RDP / SMB Multi-Host) - Windows
+id: 56f0de01-58e6-4448-b32c-7e148550a2cf
+status: experimental
+description: |
+  Detects RDP (Event 4624 LogonType 10) and SMB/Admin share access (Event 5145) that may indicate
+  lateral movement via remote services. Best used with SIEM correlation for multi-host authentication
+  from one account in short succession.
+references:
+  - https://attack.mitre.org/techniques/T1021/
+  - https://attack.mitre.org/techniques/T1021/001/
+  - https://attack.mitre.org/techniques/T1021/002/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.lateral-movement
+  - attack.t1021
+  - attack.t1021.001
+  - attack.t1021.002
+logsource:
+  product: windows
+  service: security
+detection:
+  selection_rdp:
+    EventID: 4624
+    LogonType: 10
+  selection_smb:
+    EventID: 5145
+    ShareName|contains:
+      - '\ADMIN$'
+      - '\C$'
+      - '\IPC$'
+  selection_unusual_source:
+    IpAddress|cidr: '!' 
+      - '10.0.0.0/8'
+      - '172.16.0.0/12'
+      - '192.168.0.0/16'
+      - '127.0.0.0/8'
+  filter_system:
+    TargetUserName|endswith: '$'
+    TargetUserName:
+      - 'SYSTEM'
+      - 'ANONYMOUS LOGON'
+  condition: (selection_rdp or selection_smb) and not filter_system
+falsepositives:
+  - Legitimate remote administration and jump hosts
+  - Filter known management systems
+level: medium
+fields:
+  - TargetUserName
+  - IpAddress
+  - WorkstationName
+  - ShareName
+  - RelativeTargetName
