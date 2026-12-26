@@ -1,0 +1,54 @@
+title: T1567 - Exfiltration Over Web Service - macOS
+id: dc142114-2943-4ee4-8b36-9ded758c9041
+status: experimental
+description: |
+  Detects staging (zip/tar) or uploads to cloud storage via curl or rclone targeting
+  Dropbox/Google Drive/OneDrive/S3 endpoints, especially from user-writable paths or browser/Mail parents.
+references:
+  - https://attack.mitre.org/techniques/T1567/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.exfiltration
+  - attack.t1567
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_staging:
+    Image|endswith:
+      - '/zip'
+      - '/tar'
+      - '/gzip'
+    CommandLine|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  selection_upload:
+    Image|endswith:
+      - '/curl'
+      - '/rclone'
+    CommandLine|contains:
+      - 'dropbox'
+      - 'drive.google'
+      - 'onedrive'
+      - 's3.amazonaws'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+      - 'Safari'
+      - 'Chrome'
+      - 'Firefox'
+      - 'Mail'
+  condition: (selection_staging or selection_upload) and selection_suspicious_parent
+falsepositives:
+  - Legitimate user cloud uploads or backups
+  - Filter known sync tools
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
