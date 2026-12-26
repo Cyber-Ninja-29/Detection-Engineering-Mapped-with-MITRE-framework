@@ -1,0 +1,52 @@
+title: T1105 - Ingress Tool Transfer - macOS
+id: 4863ccc6-02fd-442d-9f9b-402cc05b7b0e
+status: experimental
+description: |
+  Detects unexpected downloads via curl, wget, or python to /tmp or Downloads,
+  especially from browsers, email clients, or user-writable parent processes.
+references:
+  - https://attack.mitre.org/techniques/T1105/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: process_creation
+  product: macos
+detection:
+  selection_tools:
+    Image|endswith:
+      - '/curl'
+      - '/wget'
+      - '/python'
+      - '/python3'
+    CommandLine|contains:
+      - '-o '
+      - '--output'
+      - 'urlretrieve'
+      - 'urllib'
+  selection_dest:
+    CommandLine|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+  selection_suspicious_parent:
+    ParentImage|contains:
+      - '/tmp/'
+      - '/Downloads/'
+      - '/Users/'
+      - 'Safari'
+      - 'Chrome'
+      - 'Firefox'
+      - 'Mail'
+  condition: selection_tools and selection_dest and selection_suspicious_parent
+falsepositives:
+  - Legitimate user downloads or admin tools
+  - Filter known update mechanisms
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User

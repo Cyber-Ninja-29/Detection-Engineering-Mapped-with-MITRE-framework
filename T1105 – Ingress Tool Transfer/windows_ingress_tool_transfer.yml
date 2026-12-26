@@ -1,0 +1,62 @@
+title: T1105 - Ingress Tool Transfer - Windows
+id: 5e952df9-9604-4c33-966e-2896022e7b05
+status: experimental
+description: |
+  Detects unexpected tool downloads via PowerShell WebClient/Invoke-WebRequest, certutil,
+  bitsadmin, or curl to temp/user-writable paths, especially from browsers, email clients,
+  or user-writable parent processes.
+references:
+  - https://attack.mitre.org/techniques/T1105/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.command-and-control
+  - attack.t1105
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_tools:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\curl.exe'
+    CommandLine|contains:
+      - 'DownloadString'
+      - 'DownloadFile'
+      - 'Invoke-WebRequest'
+      - 'Invoke-RestMethod'
+      - 'urlcache'
+      - 'transfer'
+      - '-OutFile'
+      - '/transfer'
+  selection_dest:
+    CommandLine|contains:
+      - '\Temp\'
+      - '\Downloads\'
+      - '\AppData\Local\Temp\'
+      - '\Users\'
+  selection_suspicious_parent:
+    ParentImage|endswith:
+      - '\chrome.exe'
+      - '\firefox.exe'
+      - '\msedge.exe'
+      - '\outlook.exe'
+      - '\winword.exe'
+      - '\excel.exe'
+    ParentImage|contains:
+      - '\Temp\'
+      - '\Downloads\'
+      - '\AppData\Local\Temp\'
+  condition: selection_tools and selection_dest and selection_suspicious_parent
+falsepositives:
+  - Legitimate software updates or admin downloads
+  - Filter known management systems
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
