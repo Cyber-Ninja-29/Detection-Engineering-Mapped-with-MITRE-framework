@@ -1,0 +1,57 @@
+title: T1547 - Shell Profile, XDG Autostart, or ld.so.preload Modification
+id: dbf29073-e5ab-4569-8f49-2d43125f7d01
+status: experimental
+description: |
+  Detects creation or modification of shell profiles (~/.bashrc, /etc/profile*), XDG autostart .desktop files, systemd user units, or /etc/ld.so.preload involving user-writable paths or interpreters.
+  Actionable persistence hunting signal. Requires file_event or auditd watches on profile and autostart directories.
+references:
+  - https://attack.mitre.org/techniques/T1547/
+  - https://attack.mitre.org/techniques/T1546/004/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/linux/auditd/path/lnx_auditd_unix_shell_configuration_modification.yml
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1547
+  - attack.t1546.004
+logsource:
+  category: file_event
+  product: linux
+detection:
+  selection_profiles:
+    TargetFilename|contains:
+      - '/.bashrc'
+      - '/.bash_profile'
+      - '/.profile'
+      - '/.zshrc'
+      - '/etc/profile'
+      - '/etc/bash.bashrc'
+      - '/etc/profile.d/'
+      - '/etc/ld.so.preload'
+      - '/.config/autostart/'
+      - '/etc/xdg/autostart/'
+      - '/.config/systemd/user/'
+  selection_user_writable:
+    TargetFilename|contains:
+      - '/tmp/'
+      - '/var/tmp/'
+      - '/Downloads/'
+      - '/home/'
+  selection_interpreters:
+    TargetFilename|contains:
+      - 'bash'
+      - 'sh'
+      - 'python'
+      - 'perl'
+      - 'curl'
+      - 'wget'
+  condition: selection_profiles and (selection_user_writable or selection_interpreters)
+falsepositives:
+  - Legitimate package installations and user customizations
+  - Filter known admin tools and package managers
+level: medium
+fields:
+  - TargetFilename
+  - Image
+  - User

@@ -1,0 +1,51 @@
+title: T1547.001 - Suspicious Run Key or Startup Folder Persistence
+id: 7a22364f-99a6-4175-979c-58ce9104a5bf
+status: experimental
+description: |
+  Detects modifications to Windows Run/RunOnce registry keys or file creations in Startup folders where the payload points to temporary/user-writable paths or involves interpreters/scripts.
+  High-fidelity persistence hunting signal. Focus on unexpected parents (browsers, email clients) or user-writable locations.
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/registry/registry_set/registry_set_susp_run_key_img_folder.yml
+  - https://github.com/SigmaHQ/sigma/blob/master/rules/windows/file/file_event/file_event_win_susp_startup_folder_persistence.yml
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1547
+  - attack.t1547.001
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_run_keys:
+    TargetObject|contains:
+      - '\CurrentVersion\Run\'
+      - '\CurrentVersion\RunOnce\'
+      - '\Policies\Explorer\Run'
+  selection_suspicious_details:
+    Details|contains:
+      - '\AppData\Local\Temp\'
+      - '\AppData\Roaming\'
+      - '\Users\Public\'
+      - '\WINDOWS\Temp\'
+      - 'C:\Temp\'
+      - '\Downloads\'
+      - 'powershell'
+      - 'pwsh'
+      - '-enc'
+      - 'cmd.exe'
+      - '.ps1'
+      - '.vbs'
+      - '.js'
+  condition: selection_run_keys and selection_suspicious_details
+falsepositives:
+  - Legitimate software installers and administrative automation
+  - Filter known good publishers and paths
+level: high
+fields:
+  - TargetObject
+  - Details
+  - Image
+  - User

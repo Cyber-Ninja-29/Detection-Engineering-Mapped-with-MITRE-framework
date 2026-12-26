@@ -1,0 +1,52 @@
+title: T1547 - LaunchAgent, Login Item, or Shell Profile in User-Writable Location
+id: 9b82b8dd-9dbd-4be3-bda7-9c2364ffefa7
+status: experimental
+description: |
+  Detects creation of LaunchAgents/LaunchDaemons plists, Login Items indicators, or shell profile modifications in user-writable locations, especially those launching interpreters or from Downloads/tmp.
+  Actionable persistence hunting signal on macOS.
+references:
+  - https://attack.mitre.org/techniques/T1547/
+  - https://attack.mitre.org/techniques/T1543/001/
+author: Threat Detection Project
+date: 2026-12-26
+tags:
+  - attack.persistence
+  - attack.privilege-escalation
+  - attack.t1547
+  - attack.t1543.001
+logsource:
+  category: file_event
+  product: macos
+detection:
+  selection_paths:
+    TargetFilename|contains:
+      - '/LaunchAgents/'
+      - '/LaunchDaemons/'
+      - '/Library/LaunchAgents/'
+      - '/Users/'
+      - '/.bashrc'
+      - '/.zshrc'
+      - '/.bash_profile'
+      - '/.profile'
+      - '/tmp/'
+      - '/Downloads/'
+  selection_suspicious:
+    TargetFilename|endswith:
+      - '.plist'
+      - '.sh'
+      - '.py'
+    TargetFilename|contains:
+      - 'RunAtLoad'
+      - 'KeepAlive'
+      - 'bash'
+      - 'python'
+      - 'osascript'
+  condition: selection_paths and selection_suspicious
+falsepositives:
+  - Legitimate user LaunchAgents, developer tools, and package managers (Homebrew)
+  - Filter known signed applications
+level: medium
+fields:
+  - TargetFilename
+  - Image
+  - User
